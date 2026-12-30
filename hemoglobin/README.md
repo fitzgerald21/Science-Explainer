@@ -2,7 +2,9 @@
 
 A 7-minute narrated 1080p film: blood vessel → marrow → gene → splicing → ribosome → iron → all eight steps of heme synthesis → assembly → feedback → nucleus ejection → oxygen.
 
-`./make.sh` rebuilds everything (needs `g++`, `ffmpeg`, `python3`; no GPU, roughly 90 minutes on 4 cores).
+**[Watch the film](How%20a%20Red%20Blood%20Cell%20Builds%20Its%20Hemoglobin.mp4)** (compact 90 MB encode; the rebuild below makes the 340 MB full-quality version).
+
+`./make.sh` rebuilds everything (needs `g++`, `ffmpeg`, `python3`; no GPU, a few hours on 4 cores).
 
 | File | What it does |
 |---|---|
