@@ -95,13 +95,20 @@ void draw(int id,int n,const float*ins,int stride,int cast){
 void sprites(int n,const float*d){for(int i=0;i<n;i++,d+=8){V3 c=toView(V3{d[0],d[1],d[2]});if(c.z>E.nearz)sprs.push_back({c,d[3],V3{d[4],d[5],d[6]},d[7]});}}
 // ghost<0: opaque. ghost>=0: alpha at facing; edge = alpha at grazing; power
 void draw_mesh(int id,const float*q,float ghost,float edge,float pw,float em,float bump,float bfreq,int cast){
-  const Mesh&m=meshes[id];static vector<V3> vv,nv;vv.resize(m.nv);nv.resize(m.nv);V3 T=toView(V3{q[9],q[10],q[11]});float sc=q[12];V3 tint={q[13],q[14],q[15]};float mx=q[16],mul=q[18];
+  const Mesh&m=meshes[id];bool closed=cast!=0||bump<.03f;float wind=0;static vector<V3> vv,nv;vv.resize(m.nv);nv.resize(m.nv);V3 T=toView(V3{q[9],q[10],q[11]});float sc=q[12];V3 tint={q[13],q[14],q[15]};float mx=q[16],mul=q[18];
   V3 a=toViewD(V3{q[0],q[3],q[6]}),b=toViewD(V3{q[1],q[4],q[7]}),c=toViewD(V3{q[2],q[5],q[8]});
   for(int i=0;i<m.nv;i++){const float*p=&m.v[3*i];const float*n=&m.nn[3*i];vv[i]=T+(a*p[0]+b*p[1]+c*p[2])*sc;nv[i]=a*n[0]+b*n[1]+c*n[2];}
   float f=F*SS;bool op=ghost<0;
+  // whole-mesh culling: frustum, then the occlusion tiles
+  V3 mn={INF,INF,INF},mx2={-INF,-INF,-INF};for(auto&v:vv){mn={min(mn.x,v.x),min(mn.y,v.y),min(mn.z,v.z)};mx2={max(mx2.x,v.x),max(mx2.y,v.y),max(mx2.z,v.z)};}V3 cen=(mn+mx2)*.5f;float rad=sqrtf(dot(mx2-mn,mx2-mn))*.5f;
+  float tx_=.5f*W/F,ty_=.5f*H/F;bool vis=cen.z+rad>E.nearz&&(fabsf(cen.x)-tx_*cen.z)/sqrtf(1+tx_*tx_)<rad&&(fabsf(cen.y)-ty_*cen.z)/sqrtf(1+ty_*ty_)<rad;
+  if(vis){retile();if(hidden(cen,rad))vis=false;}
+  bool scast=op&&cast&&E.sh_on>0;if(scast){V3 d=cen-shc;scast=fabsf(dot(d,lx))<E.sh_r+rad&&fabsf(dot(d,ly))<E.sh_r+rad;}if(!vis&&!scast)return;
+  if(op&&closed){double sv=0;for(int t=0;t<m.nf;t++){V3 a0=vv[m.f[3*t]]-cen,b0=vv[m.f[3*t+1]]-cen,c0=vv[m.f[3*t+2]]-cen;sv+=dot(a0,cross(b0,c0));}wind=sv>0?1.f:-1.f;} // signed volume -> outward side
   for(int t=0;t<m.nf;t++){int i0=m.f[3*t],i1=m.f[3*t+1],i2=m.f[3*t+2];V3 A=vv[i0],B=vv[i1],C=vv[i2];
-    if(op&&cast&&E.sh_on>0){V3 g=(A+B+C)*(1/3.f);float r=sqrtf(max(dot(A-g,A-g),dot(B-g,B-g)));shadowSphere(g-lz*r*.6f,r);}
-    if(A.z<E.nearz||B.z<E.nearz||C.z<E.nearz)continue;
+    if(scast){V3 g=(A+B+C)*(1/3.f);float r=sqrtf(max(dot(A-g,A-g),dot(B-g,B-g)));shadowSphere(g-lz*r*.6f,r);}
+    if(!vis||A.z<E.nearz||B.z<E.nearz||C.z<E.nearz)continue;
+    if(op&&closed){V3 g=cross(B-A,C-A);if(dot(g,A)*wind>0)continue;}
     float ax=SW*.5f+f*A.x/A.z,ay=SH*.5f-f*A.y/A.z,bx=SW*.5f+f*B.x/B.z,by=SH*.5f-f*B.y/B.z,cx=SW*.5f+f*C.x/C.z,cy=SH*.5f-f*C.y/C.z;
     int x0=max(0,(int)floorf(min(ax,min(bx,cx)))),x1=min(SW-1,(int)ceilf(max(ax,max(bx,cx)))),y0=max(0,(int)floorf(min(ay,min(by,cy)))),y1=min(SH-1,(int)ceilf(max(ay,max(by,cy))));
     if(x0>x1||y0>y1)continue;float ar=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);if(fabsf(ar)<1e-6f)continue;float ia=1/ar;float iz0=1/A.z,iz1=1/B.z,iz2=1/C.z;

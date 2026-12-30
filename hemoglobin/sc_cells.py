@@ -10,17 +10,21 @@ def vessel_cells():
         d = x[:, None]-x[None]; d[..., 2] = (d[..., 2]+Lz/2) % Lz-Lz/2; l = np.linalg.norm(d, axis=2)+np.eye(n)*99; m = np.maximum(6.3-l, 0)/l*.25; x += (d*m[..., None]).sum(1); q = np.linalg.norm(x[:, :2], axis=1); k = q > VR-3.2; x[k, :2] *= ((VR-3.2)/q[k])[:, None]
     return x, nrm(r.normal(size=(n, 3))), r.uniform(0, 6.28, n), r.uniform(.25, .8, n), Lz
 @memo
+def rbclo(): T_, P_, F_ = grid(36, 24); h = .5*np.sqrt(np.maximum(1-np.sin(T_)**2, 0))*(.81+7.83*np.sin(T_)**2-4.39*np.sin(T_)**4); v = np.stack([3.91*np.sin(T_)*np.cos(P_), np.sign(np.cos(T_))*h, 3.91*np.sin(T_)*np.sin(P_)], 1); return Mesh(v, vnorm(v, F_), F_)
+@memo
 def vesselmesh():
     z = np.linspace(-30, 260, 200); v, n, f = tube(vax(z), VR, 90, bump=.022); return Mesh(v, n, f)
 REDENV = dict(fog=(.075, .006, .008), fog0=18, fog1=120, bg_top=(.10, .008, .01), bg_bot=(.06, .004, .008), glowc=(.5, .07, .03), glowr=.34, amb_hi=(.62, .36, .36), amb_lo=(.24, .08, .10), keyc=(2.5, 2.0, 1.75), rim=(.2, .5, .9), rimc=(1.1, .42, .32), ao_r=2.6, spec=.28, wrap=.45, sh_r=42, bloom=.6)
 def vessel_view(f, t, eye, tgt, flow, skip=None, **kw):
     x, ax, ph, w, Lz = vessel_cells(); z = (x[:, 2]-flow-eye[2]+22) % Lz-22+eye[2]; P = np.concatenate([x[:, :2], z[:, None]], 1); C0 = vax(z); P[:, :2] += C0[:, :2]
     e_ = np.asarray(eye, float); dz = P[:, 2]-e_[2]; lat = P[:, :2]-(e_[:2]+(vax(P[:, 2])[:, :2]-vax(e_[2:3])[:, :2])); ll = np.linalg.norm(lat, axis=1)+1e-6; w_ = 1-ss(9, 34, np.abs(dz)); P[:, :2] += lat/ll[:, None]*((np.sqrt(ll**2+6.6**2)-ll)*w_)[:, None]
-    env = {**REDENV, **kw}; f.begin(eye, tgt, sh_c=np.asarray(eye)+[0, 0, 30], **env); f.mesh(vesselmesh(), tint=C("#c4434a"), mix=1, bump=.35, bf=1.6, cast=0)
+    env = {**REDENV, **kw}; f.begin(eye, tgt, sh_c=np.asarray(eye)+[0, 0, 30], **env)
     d = P-f.eye; vis = (d@f.fwd > -5); R = rotfield(ax, ph+t*w)
-    for i in np.where(vis)[0]:
+    ds = np.linalg.norm(d, axis=1)
+    for i in np.array(sorted(np.where(vis)[0], key=lambda q: ds[q]), int):
         if skip is not None and np.linalg.norm(P[i]-skip) < 7.6: continue
-        f.mesh(rbcmesh(), P[i], R[i], 1, C("#9c1218"), 1, bump=.018, bf=1.6)
+        f.mesh(rbcmesh() if ds[i] < 26 else rbclo(), P[i], R[i], 1, C("#9c1218"), 1, bump=.018, bf=1.6)
+    f.mesh(vesselmesh(), tint=C("#c4434a"), mix=1, bump=.35, bf=1.6, cast=0)
     r = np.random.default_rng(8); n = 26; pz = (r.uniform(0, Lz, n)-flow*1.05-eye[2]+20) % Lz-20+eye[2]; a = r.uniform(0, 6.28, n); q = vax(pz); q[:, 0] += (VR-2.2)*np.cos(a); q[:, 1] += (VR-2.2)*np.sin(a)
     for i in range(n):
         if np.linalg.norm(q[i]-f.eye) > 5: f.mesh(ball(5, .12, 3.), q[i], rot([1, .3, .2], t*.5+i), 1.0, C("#e8c9a0"), 1, bump=.2, bf=3)
