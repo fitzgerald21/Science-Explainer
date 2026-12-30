@@ -49,6 +49,8 @@ def keys(t, *kv):  # keyframes [(time, value)...], smootherstep between
         if t < b: return lerp(np.asarray(x, float), np.asarray(y, float), se(a, b, t))
     return np.asarray(kv[-1][1], float)
 
+SOLID = [None]  # render.py dissolves glass <-> solid cells by rendering both
+def solid(x): return x if SOLID[0] is None else SOLID[0]
 class Model:
     def __init__(s, p, r, c, dyn=False):
         p = f32(p); s.n = len(p); r = f32(np.broadcast_to(r, (s.n,))); c = f32(np.broadcast_to(c, (s.n, 3))); s.p, s.r, s.c = p, r, c

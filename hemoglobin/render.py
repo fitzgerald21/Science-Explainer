@@ -10,7 +10,13 @@ for m in MODS:
         continue
     FN.update({k[3:]: v for k, v in vars(mod).items() if k.startswith("sc_")})
 XF = .45
+_m0 = W("v5", "nucleus"); _tr = W("f5", "ribosomes"); DISS = [("vessel", _m0-1.4, _m0-.6), ("fill", _tr+3.2, _tr+4.2)]
 def one(F, name, t):
+    for n, a, b in DISS:
+        if n == name and a < t < b:
+            im = []
+            for v in (False, True): SOLID[0] = v; ov = []; FN[name](F, t, ov.append); im.append(F.end().astype(float))
+            SOLID[0] = None; k = float(ss(a, b, t)); return (im[0]*(1-k)+im[1]*k+.5).astype(np.uint8), ov
     ov = []; FN[name](F, t, ov.append); return F.end(), ov
 def frame(F, t):
     act = [(n, a, b) for n, a, b in SCENES if a-XF <= t < b+XF and n in FN]

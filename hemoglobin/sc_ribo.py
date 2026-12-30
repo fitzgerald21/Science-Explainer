@@ -6,7 +6,7 @@ CYT = dict(fog=(.045, .018, .05), fog0=40, fog1=170, bg_top=(.03, .016, .055), b
 def _prep():
     from scipy.ndimage import distance_transform_edt; from skimage.graph import route_through_array
     d = load("5AJ0"); c0 = d["x"].mean(0); d["x"] = d["x"]-c0; small = np.char.startswith(d["ch"].astype(str), "B"); t = {k: np.char.equal(d["ch"].astype(str), v) for k, v in dict(P="Bv", E="Bw", M="Bx").items()}; anyt = t["P"] | t["E"] | t["M"]
-    large = ~small & ~anyt; small = small & ~anyt; P = sub(d, t["P"]); 
+    nasc = d["ch"] == "By"; large = ~small & ~anyt & ~nasc; small = small & ~anyt & ~nasc; P = sub(d, t["P"]); 
     q = load("4V5D", ["AV", "AW", "AY"]); g = lambda c: {s: q["x"][(q["ch"] == c) & (q["seq"] == s) & (q["an"] == "P")][0] for s in range(2, 75) if ((q["ch"] == c) & (q["seq"] == s) & (q["an"] == "P")).any()}; V, W_, Y = g("AV"), g("AW"), g("AY"); hp = {s: P["x"][(P["seq"] == s) & (P["an"] == "P")][0] for s in range(2, 75) if ((P["seq"] == s) & (P["an"] == "P")).any()}
     k = [s for s in hp if s in V and s in Y and s in W_]; st = lambda D: np.stack([D[s] for s in k]); R0, t0 = rigid(st(V), st(hp)); RA, tA = rigid(st(hp), st(Y)@R0.T+t0); RE, tE = rigid(st(hp), st(W_)@R0.T+t0)
     cca = P["x"][(P["seq"] == P["seq"].max())].mean(0); L_ = d["x"][large]; lc = L_.mean(0); h = .25; lo = L_.min(0)-1; n = np.ceil((L_.max(0)+1-lo)/h).astype(int); occ = np.ones(n, bool); ii = ((L_-lo)/h).astype(int); occ[ii[:, 0], ii[:, 1], ii[:, 2]] = False; e = distance_transform_edt(occ)*h; cost = 1/(np.maximum(e-.17, .02))**2+.4; s0 = tuple(((cca-lo)/h).astype(int)); out = nrm(lc-cca)
@@ -39,19 +39,20 @@ def mrnapath():
     P = catmull(np.concatenate([ea, m[::3], eb]), 3000); l = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]); i = np.argmin(np.linalg.norm(P-ac, axis=1)); return P, l, l[i]
 def onpath(P, l, s): return np.stack([np.interp(s, l, P[:, i]) for i in range(3)], 1)
 AAC = np.array([C(q) for q in ("#ff9a5c", "#ffd36b", "#7fe0a8", "#6fb2ff", "#ff8d9a", "#c79bff", "#f2f2f2", "#ff6f5e")])
-def elong(f, t, T0, per=1.35, base=9, G=None, off=(0, 0, 0), chain=True, trn=True, mlen=95.):
+def elong(f, t, T0, per=1.7, base=9, G=None, off=(0, 0, 0), chain=True, trn=True, mlen=95.):
     """one elongation cycle: tRNA arrives in A, the chain is passed on, everything shifts one codon"""
-    m, (RA, tA), (RE, tE), ac = trna(); G = np.eye(3) if G is None else G; off = np.asarray(off, float); c = (t-T0)/per; k = int(np.floor(c)); u = c-k; arr = se(0, .42, u); pep = ss(.46, .56, u); tr = se(.6, .95, u); I3, z3 = np.eye(3), np.zeros(3)
+    m, (RA, tA), (RE, tE), ac = trna(); G = np.eye(3) if G is None else G; off = np.asarray(off, float); c = (t-T0)/per; k = int(np.floor(c)); u = c-k; arr = se(-.4, .42, u); pep = ss(.46, .56, u); tr = se(.6, .95, u); I3, z3 = np.eye(3), np.zeros(3)
     pose = lambda R, tt: (G@R, G@tt+off)
     def put(R, tt, aa, mul=1., keep=1.): R2, t2 = pose(R, tt); f.draw(m, inst(t2, R2, mul=mul, keep=keep)); return t2+R2@np.array([.0, 0, 0])
-    st = np.array([9, 5, 13.]); far = rot([.3, 1, .4], 1.3)
+    st = np.array([24, 17, 7.]); far = rot([.3, 1, .4], 1.3)
     if trn:
         aa = AAC[(k*5+3) % 8]; Ra = qslerp(far@RA, RA, arr) if arr < 1 else RA; ta = tA+(st*(1-arr)**1.2)
         if tr > 0: Ra = qslerp(RA, I3, tr); ta = lerp(tA, z3, tr)
         q = put(Ra, ta, aa); f.draw(dotm(), inst(q, s=.52, tint=aa, mix=1, em=.35))
+        if u > .6: a2 = se(-.4, .42, u-1); aa2 = AAC[((k+1)*5+3) % 8]; q = put(qslerp(far@RA, RA, a2), tA+st*(1-a2)**1.2, aa2); f.draw(dotm(), inst(q, s=.52, tint=aa2, mix=1, em=.35))
         Rp, tp = (I3, z3) if tr == 0 else (qslerp(I3, RE, tr), lerp(z3, tE, tr)); q2 = put(Rp, tp, None)
-        ex = se(0, .5, u); 
-        if ex < 1: put(RE, tE+np.array([-9, 5, 9.])*ex**1.5, None, keep=1-ss(.6, 1, ex))
+        ex = se(-.05, .85, u); 
+        if ex < 1: put(rot([.2, 1, .3], ex*1.2)@RE, tE+np.array([-24, 13, 7.])*ex**1.6, None)
     P, l, s0 = mrnapath(); cod = 1.45; sh = (k+tr)*cod; j0 = np.floor(sh/.4); j = np.arange(-int(mlen/2/.4), int(mlen/2/.4))+j0; s = s0+j*.4-sh; ok = (s > 0) & (s < l[-1]); s, j = s[ok], j[ok]; X = onpath(P, l, s); T = nrm(np.gradient(X, axis=0)); o = nrm(ac*0+np.array([0, -1, .2])-T*(T@np.array([0, -1, .2]))[:, None]); w = 1-ss(3, 7, np.abs(s-s0)); h = j*.5; oo = nrm(o*w[:, None]+(1-w)[:, None]*nrm(np.cross(T, np.stack([np.sin(h), np.cos(h), np.sin(h*.7)], 1)))); b = BASES[(np.sin(j*127.1)*43758.5 % 1*4).astype(int)]; cc = np.tile(C(CO["rna"]), (len(X), 1))
     cX = np.concatenate([X, X+oo*.38, X+oo*.72]); f.draw(dyn(f"mr{G[0,0]:.2f}", cX@G.T+off, np.concatenate([np.full(len(X), .34), np.full(len(X), .22), np.full(len(X), .25)]), np.concatenate([cc, lerp(cc, b, .5), b])), inst([0, 0, 0]))
     if chain:
@@ -63,19 +64,19 @@ CUTG = np.eye(3)
 def sc_ribosome(f, t, ov):
     t0, te = SC["ribosome"]; t3, t4, t5, t6 = A("r3")-.3, A("r4")-.35, A("r5")-.35, A("r6")-.2; ov(lambda o: o.chapter("3", "The protein", pulse(t0-.1, t0+.6, te-.6, te-.1, t)))
     if t < t4:
-        s = t-t0; op = se(t3-.9, t3+1.1, t); cl = se(t3+.2, t3+3.2, t); az = lerp(-1.9+.16*s, 0., se(t3-3.2, t3+.8, t))+.10*np.sin((t-t3)*.5)*op; d = lerp(keys(t, (t0, 74), (t3-.5, 54)), 34, cl); tg = lerp(np.array([0, -1.5, -2]), np.array([0, .3, -1]), cl); f.begin(tg+d*np.array([np.sin(az), .10*(1-cl)+.02, np.cos(az)]), tg, fov=.6, aperture=lerp(.35, .16, cl), sh_r=lerp(24, 17, cl), **{**CYT, "fog0": d+8, "fog1": d+130, "ao_r": 1.3})
+        s = t-t0; op = se(t3-.9, t3+1.1, t); cl = se(t3+.2, t3+3.2, t); az = lerp(-1.9+.16*s, 0., se(t3-3.2, t3+.8, t))+.10*np.sin((t-t3)*.5)*op; d = lerp(keys(t, (t0, 74), (t3-.5, 54)), 34, cl); tg = lerp(np.array([0, -1.5, -2]), np.array([0, 1.1, -1]), cl); f.begin(tg+d*np.array([np.sin(az), .10*(1-cl)+.02, np.cos(az)]), tg, fov=.6, aperture=lerp(.35, .16, cl), sh_r=lerp(24, 17, cl), **{**CYT, "fog0": d+8, "fog1": d+130, "ao_r": 1.3})
         for w in "LS": 
             f.draw(ribm(w, "back"), inst([0, 0, 0]))
             if op < 1: f.draw(ribm(w, "front"), inst([0, 0, 7*op], keep=1-op))
-        u, pep = elong(f, t, t3-8*1.35-.4, base=16, trn=True); 
-        if op > .5 and pep > 0: g = pulse(.44, .5, .52, .75, u); f.spr([0, 0, .3], 2.2, np.array([1.3, .9, .4])*g*op, 2.)
+        u, pep = elong(f, t, t3-7*1.7-.4, base=16, trn=True); 
+        if op > .5 and pep > 0: g = pulse(.44, .5, .52, .75, u); f.spr([0, 0, .3], 2.2, np.array([.7, .5, .22])*g*op, 2.)
         r = np.random.default_rng(3); B_ = np.stack([ribm("L", "co"), ribm("S", "co")]) if False else (ribm("L", "co"), ribm("S", "co"))
         for i in range(9):
             p = np.array([[-52, 12, -50], [48, -18, -44], [30, 30, -80], [-40, -34, -70], [80, 10, -90], [-90, 0, -100], [0, -40, -105], [15, 44, -120], [-60, 48, -120]][i])+np.sin(t*.3+i*np.array([1, 2, 3])); G = rot([1, i, .5], i*1.9+t*.05)
             for m in B_: f.draw(m, inst(p, G, mul=.8), 0)
         crowd(f, t, (0, 0, -45), np.array([85, 45, 30]), 80, hole=0, axis=2); dust(f, t, (0, 0, 5), (40, 24, 24), 150, .12, (.5, .35, .5))
         a = pulse(A("r2")+.6, A("r2")+1.2, t3-.6, t3-.1, t); x, y, n = np.eye(3); ov(lambda o: (o.label(f, np.array([0, 9.5, 0]), "Small subunit", "reads the message", a, 260, -60, "#8fd6c0"), o.label(f, np.array([0, -8.5, 2]), "Large subunit", "builds the protein", a, -300, 60, "#a9b6ff")))
-        L3 = [("mRNA", onpath(*mrnapath()[:2], np.array([mrnapath()[2]+6]))[0], W("r3", "message"), 130, -140, "#ffd75e"), ("transfer RNA", trna()[1][1]+trna()[1][0]@np.array([0, 3.5, 0]), W("r3", "transfer"), 430, 60, "#ff9cc4"), ("growing protein chain", (rib()["path"][len(rib()["path"])//2]-rib()["cca"])@np.stack(basis()).T, W("r3", "growing")-.2, 480, 60, "#ffb98a")]
+        L3 = [("mRNA", onpath(*mrnapath()[:2], np.array([mrnapath()[2]+6]))[0], W("r3", "message"), 130, -140, "#ffd75e"), ("transfer RNA", trna()[1][1]+trna()[1][0]@np.array([0, 3.5, 0]), W("r3", "transfer"), -420, 40, "#ff9cc4"), ("growing protein chain", (rib()["path"][len(rib()["path"])//2]-rib()["cca"])@np.stack(basis()).T, W("r3", "growing")-.2, 480, 60, "#ffb98a")]
         for n_, p, x_, dx, dy, c in L3: a_ = pulse(x_-.1, x_+.4, t4-.5, t4-.05, t); ov(lambda o, n_=n_, p=p, a_=a_, dx=dx, dy=dy, c=c: o.label(f, p, n_, None, a_, dx, dy, c))
         ov(lambda o: o.fade(ss(t4-.3, t4, t)))
     elif t < t5: _poly(f, t, ov, t4, t5)

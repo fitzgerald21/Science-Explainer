@@ -92,6 +92,7 @@ def sc_gene(f, t, ov):
         for p, wd, tt, su, c, dx in ((La+[4, 9, -22], "sixteen", "Alpha-globin genes", "chromosome 16", "#63b4ff", 150), (Lb+[-4, 4, -24], "eleven", "Beta-globin gene", "chromosome 11", "#ff86c0", -150)):
             x = [w for w in WORDS["g1"] if ("16" in w[0] if wd == "sixteen" else "11" in w[0])]; tt0 = A("g1")+(x[0][1] if x else (6 if wd == "sixteen" else 8.6))-1.5; g = pulse(tt0, tt0+.7, t2-.5, t2, t); f.spr(p, 12+1.*np.sin(t*4), C(c)*.9*g, 2.6); ov(lambda o, p=p, g=g, tt=tt, su=su, c=c, dx=dx: o.label(f, p, tt, su, g, dx, -120, c, 38))
         dust(f, t, (0, 0, 0), (90, 50, 80), 160, .35, (.3, .35, .8))
+        ov(lambda o: o.fade(ss(t2-.35, t2, t)))
     elif t < t5: _loop(f, t, ov, t2, t5)
     else: _pol(f, t, ov, t5)
 def _loop(f, t, ov, t2, t5):

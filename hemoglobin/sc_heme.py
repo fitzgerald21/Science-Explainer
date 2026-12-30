@@ -99,7 +99,7 @@ def sc_heme(f, t, ov):
     for i, (n, p, code, col) in enumerate(STEPS):
         a, b = ST[i], ST[i+1]; e = se(a-.5, a+.9, t); x = se(b-.7, b+.7, t)
         if e > 0 and x < 1: off = np.array([9.5*(1-e)-9.5*x, .6*np.sin(t*.4+i), (8.2 if code != "5M7F" else 8.8)]); f.draw(prot(code, "AB" if code in ("2QD1",) else "A" if code in ("5M7F", "1JR2") else None, col, False), inst(off, rot([.3, 1, .2], i*1.3+.12*s), mul=.42), 0)
-    crowd(f, t, (0, 0, 17), np.array([15, 8, 4]), 24, hole=0, cols=("#5b3a62", "#4b4a86", "#6b4650", "#3f5f86"), seed=11); dust(f, t, (0, 0, 1), (4, 2.4, 3), 130, .014, tuple(lerp(C("#7a70ff"), C("#ff9a50"), mt)*.8))
+    crowd(f, t, (0, 0, 17), np.array([15, 8, 4]), 24, hole=0, cols=("#2f1e34", "#272748", "#38252b", "#213248"), seed=11); dust(f, t, (0, 0, 1), (4, 2.4, 3), 130, .014, tuple(lerp(C("#7a70ff"), C("#ff9a50"), mt)*.8))
     # colours
     col = np.stack([np.tile(C(CC[e]), 1) for e in EL]); col = np.tile(col, (4, 1, 1)); ringc = np.array([r in ("N", "aa", "ba", "bp", "ap", "ms") for r in ROLES]); live = lerp(C("#ff2440"), C("#d60a04"), hem)
     if clr > 0: th = np.arctan2(Q[..., 1], Q[..., 0]); wv = clamp(clr*2.2-((th/6.283) % 1)); m = (EL == "C") & ringc; col[:, m] = col[:, m]*(1-wv[:, m, None])+live*wv[:, m, None]; m2 = (EL == "C") & ~ringc; col[:, m2] = col[:, m2]*(1-.75*wv[:, m2, None])+live*.75*wv[:, m2, None]

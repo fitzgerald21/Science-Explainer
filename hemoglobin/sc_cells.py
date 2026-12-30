@@ -59,8 +59,8 @@ def _in(f, t, ov):
         yaw = .25*t-3.5*rw*1.3; R3 = rot([1, 0, .2], -.95+.4*rw)@rot([0, 1, 0], yaw); d = lerp(15.5, 23, rw)
         f.begin((0, .1, -d), (0, -1.05-.5*rw, 0), fov=.66, fog0=60, fog1=200, bg_top=(.012, .012, .035), bg_bot=(.035, .008, .02), glowc=(.10, .03, .07), glowr=.5, ao_r=1.6, sh_r=12, spec=.32, bloom=.9, aperture=.0)
         dust(f, t, (0, 0, 4), (16, 9, 14), 160, .05, (.35, .16, .3)); so = ss(m[0]-1.4, m[0]-.6, t); sh = 1-rw
-        if so < .5: f.mesh(rbcmesh(), (0, 0, 0), R3, 1, C("#9c1218"), 1, bump=.018, bf=1.6, cast=0)
-        cell(f, t, R=lerp(3.4, 6.2, rw), shape=sh, red=sh, nuc=max(g[0]*.52*sh, rw), nucR=lerp(.42, .62, rw), mito=max(g[2]*sh, rw), ribo=max(g[1]*sh, rw), R3=R3, ghost=.1+1.6*(1-so) if so < 1 else .1, edge=.95)
+        if not solid(so >= .5): f.mesh(rbcmesh(), (0, 0, 0), R3, 1, C("#9c1218"), 1, bump=.018, bf=1.6, cast=0)
+        else: cell(f, t, R=lerp(3.4, 6.2, rw), shape=sh, red=sh, nuc=max(g[0]*.52*sh, rw), nucR=lerp(.42, .62, rw), mito=max(g[2]*sh, rw), ribo=max(g[1]*sh, rw), R3=R3, ghost=.1, edge=.95)
         for i, (x, n) in enumerate(zip(m, ("nucleus", "ribosomes", "mitochondria"))):
             a = pulse(x-.3, x+.05, A("v7")-.5, A("v7")-.1, t); cut = se(x+.15, x+.6, t); X = 960+(i-1)*430
             ov(lambda o, a=a, cut=cut, X=X, n=n: (o.text(n, X, 930, 44, a*(1-.35*cut), font="outfit-500", al="c"), o.line(X-o.width(n, 44, "outfit-500")/2-10, 916, X-o.width(n, 44, "outfit-500")/2-10+(o.width(n, 44, "outfit-500")+20)*cut, 916, a*(cut > 0), "#ff5a48", 5)))
