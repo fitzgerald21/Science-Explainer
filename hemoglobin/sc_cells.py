@@ -68,7 +68,7 @@ def _in(f, t, ov):
         for i, (x, n) in enumerate(zip(m, ("nucleus", "ribosomes", "mitochondria"))):
             a = pulse(x-.3, x+.05, A("v7")-.5, A("v7")-.1, t); cut = se(x+.15, x+.6, t); X = 960+(i-1)*430
             ov(lambda o, a=a, cut=cut, X=X, n=n: (o.text(n, X, 930, 44, a*(1-.35*cut), font="outfit-500", al="c"), o.line(X-o.width(n, 44, "outfit-500")/2-10, 916, X-o.width(n, 44, "outfit-500")/2-10+(o.width(n, 44, "outfit-500")+20)*cut, 916, a*(cut > 0), "#ff5a48", 5)))
-        a = pulse(t2+2.8, t2+3.3, Z("v7")+.2, Z("v7")+.8, t); ov(lambda o: (o.text(f"{-7*rw:.0f} days".replace("-0", "0").replace("-", "−"), 960, 960, 64, a, font="outfit-600", al="c"), o.ring(960, 1010, 0, 0)))
+        a = pulse(t2+2.8, t2+3.3, Z("v7")+.2, Z("v7")+.8, t); nd = round(7*rw); ov(lambda o: (o.text(f"{"−" if nd else ""}{nd} day{"" if nd == 1 else "s"}", 960, 960, 64, a, font="outfit-600", al="c"), o.ring(960, 1010, 0, 0)))
         ov(lambda o: o.fade(1-ss(t1, t1+.5, t)))
 # ---- marrow
 @memo

@@ -122,7 +122,7 @@ void draw_mesh(int id,const float*q,float ghost,float edge,float pw,float em,flo
         V3 g={0,0,0};float am=1;for(int o=0;o<3;o++){V3 q2=O*(float)(1<<o);g.x+=am*(sinf(q2.x*1.7f+2.1f*sinf(q2.y*1.3f+o)+q2.z)*cosf(q2.z*1.1f+q2.y*.7f));g.y+=am*(sinf(q2.y*1.9f+1.7f*sinf(q2.z*1.2f+o)+q2.x)*cosf(q2.x*1.3f-q2.z*.6f));g.z+=am*(sinf(q2.z*1.6f+1.9f*sinf(q2.x*1.4f+o)+q2.y)*cosf(q2.y*.9f+q2.x*.8f));am*=.6f;}
         N=norm(N+g*bump);if(dot(N,V)>0)N=N-V*dot(N,V);}
       if(op){zb[k]=z;idb[k]=TRI;tn[k]=N;tc[k]=col;tem[k]=em;}
-      else{float fr=powf(1-fabsf(dot(N,V)),pw);float al=min(ghost+(edge-ghost)*fr,.985f);float fg=cl((z-E.fog0)/(E.fog1-E.fog0));al*=1-fg*fg;
+      else{float fr=powf(cl(1-fabsf(dot(N,V))),pw);float al=min(ghost+(edge-ghost)*fr,.985f);float fg=cl((z-E.fog0)/(E.fog1-E.fog0));al*=1-fg*fg;
         float nl=max(0.f,dot(N,lz));V3 h=norm(lz-V);float sp=powf(max(0.f,dot(N,h)),60)*E.spec*2.f;V3 cc=col*(.45f+.55f*nl+em)+V3{sp,sp,sp}*(al>0?1.f:0.f);
         float w=al*(1.f/(1e-3f+z*iz*1.f))*powf(1.f/(1+z/E.fog1),3);gacc[k]=gacc[k]+cc*w;galpha[k]+=w;gtrans[k]*=1-al;}
     }}}}
@@ -164,10 +164,10 @@ void finish(uint8_t*out,float*zout){
         float df=max(0.f,(nl+E.wrap)/(1+E.wrap));df*=sh;float hm=.5f+.5f*dot(N,upv);
         V3 aoc3={powf(ao,1.f-.45f*al.x),powf(ao,1.f-.45f*al.y),powf(ao,1.f-.45f*al.z)};
         V3 c=al*(KC*df*(.45f+.55f*ao)+mix(AL,AH,hm)*aoc3);
-        float nv=max(0.f,-dot(N,V));float fr=powf(1-nv,3.2f);float rl=max(0.f,dot(N,rimd)*.6f+.4f);c=c+RC*(fr*rl*(.25f+.75f*ao));
+        float nv=max(0.f,-dot(N,V));float fr=powf(cl(1-nv),3.2f);float rl=max(0.f,dot(N,rimd)*.6f+.4f);c=c+RC*(fr*rl*(.25f+.75f*ao));
         V3 h=norm(lz-V);float nh=max(0.f,dot(N,h));float sp=E.spec*(powf(nh,40)*.8f+powf(nh,9)*.10f)*sh*max(0.f,nl)*ao;c=c+KC*sp;
         c=c+al*em; float fg=cl((z-E.fog0)/(E.fog1-E.fog0));fg=1-(1-fg)*(1-fg);if(em>0)fg*=1/(1+em*.3f);c=mix(c,mix(FC,bg,cl(fg*1.2f-.2f)),fg);col=c;}
-      if(galpha[k]>0){float a=1-gtrans[k];V3 gc=gacc[k]*(1/galpha[k]);col=col*gtrans[k]+gc*a;}
+      if(galpha[k]>1e-30f){float a=1-gtrans[k];V3 gc=gacc[k]*(1/galpha[k]);col=col*gtrans[k]+gc*a;}
       float w=1/(1+max(col.x,max(col.y,col.z))*.7f);sum=sum+col*w;wsum+=w;}
     hdr[y*W+x]=sum*(1/wsum);}
   // --- outlines from depth discontinuities

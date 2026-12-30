@@ -125,7 +125,7 @@ def _pol(f, t, ov, t5):
     crowd(f, t, n*-22, np.array([34, 24, 12]), 60, hole=0); dust(f, t, (0, 0, 0), (20, 14, 14), 130, .06, (.4, .45, .9))
     r = np.random.default_rng(3); q = r.uniform(-1, 1, (44, 3))*[15, 9, 4]-[0, 0, 3]+1.2*np.sin(t*.8+r.uniform(0, 6, (44, 3))); q = q@np.stack([vx, vy, n]); q = q[(np.linalg.norm(q, axis=1) > 5)]; bb = np.arange(len(q)) % 4; f.draw(ntp(), np.concatenate([inst(q[bb == j], randrot(np.random.default_rng(j), (bb == j).sum()), tint=BASES[j], mix=.7) for j in range(4)]), 0)
     a = lambda w, e=te-.6: pulse(W("g5", w)-.1, W("g5", w)+.5, e, e+.4, t); p1, p2, p3 = T_[0](-3.)[1]-c1, N_[0](20.)[1]-c1 if False else T_[0](16.)[1]-c1, R_[0](-4.)[1]-c1
-    ov(lambda o: (o.label(f, p1, "DNA", None, a("helix"), -170, -30, "#a8d2ff"), o.label(f, p3, "RNA copy", "one letter at a time", a("copy"), 120, -130, "#ffd75e"), o.label(f, act, "active site", None, a("reads"), -200, 120))); ov(lambda o: o.fade(1-ss(t5, t5+.4, t)))
+    ov(lambda o: (o.label(f, p1, "DNA", None, a("helix"), -170, 100, "#a8d2ff"), o.label(f, p3, "RNA copy", "one letter at a time", a("copy"), 120, -130, "#ffd75e"), o.label(f, act, "active site", None, a("reads"), -200, 120))); ov(lambda o: o.fade(1-ss(t5, t5+.4, t)))
 @memo
 def ntp(): x = np.array([[0, 0, 0], [.22, .05, 0], [.42, 0, .05], [-.2, .1, 0], [-.42, .0, .1], [-.66, .05, .05], [-.88, 0, 0]]); return Model(x, [.17, .17, .16, .16, .18, .18, .18], np.array([[.9, .9, .9]]*4+[[1., .5, .2]]*3))
 
